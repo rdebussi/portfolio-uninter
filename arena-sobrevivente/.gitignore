@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# Ambientes virtuais
+.venv/
+venv/
+build-venv/
+
+# Saidas do PyInstaller
+build/
+dist/
+*.zip

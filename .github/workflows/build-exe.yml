@@ -1,0 +1,49 @@
+name: Build Windows EXE (Arena Sobrevivente)
+
+# Roda a cada push e tambem pode ser disparado manualmente (aba Actions -> Run workflow)
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest          # maquina Windows na nuvem (gratis)
+    defaults:
+      run:
+        working-directory: arena-sobrevivente
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install pygame numpy pyinstaller
+
+      - name: Testar o jogo (selftest headless)
+        run: python main.py --selftest
+
+      - name: Compilar o executavel (.exe)
+        run: pyinstaller --noconfirm --clean arena.spec
+
+      - name: Verificar o .exe gerado
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/ArenaSobrevivente.exe" -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Selftest do .exe falhou (codigo $($p.ExitCode))" }
+          Write-Host "EXE OK"
+
+      # O artefato e baixado como um .zip contendo o .exe -> e exatamente o
+      # formato pedido na entrega (ZIP com o exe).
+      - name: Publicar o executavel
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArenaSobrevivente
+          path: arena-sobrevivente/dist/ArenaSobrevivente.exe
+          if-no-files-found: error
